@@ -38,7 +38,11 @@
 #   faker      : Python library for generating realistic fake data (local mode)
 #   pyyaml     : Reads our pipeline_config.yaml and data_quality_rules.yaml
 #   requests   : HTTP library for downloading FEMA API data
-# MAGIC %pip install dbldatagen faker pyyaml requests
+%pip install dbldatagen faker pyyaml requests
+
+# COMMAND ----------
+
+# MAGIC %restart_python
 
 # COMMAND ----------
 
@@ -112,6 +116,16 @@ generator.generate_all()
 
 # COMMAND ----------
 
+# DBTITLE 1,Clear cached ingestion modules
+# Clear cached modules so Python re-reads the updated download_public_data.py
+import sys
+for mod_name in list(sys.modules.keys()):
+    if mod_name.startswith("src"):
+        del sys.modules[mod_name]
+print("Cleared cached src modules")
+
+# COMMAND ----------
+
 from src.ingestion.download_public_data import PublicDataDownloader
 
 downloader = PublicDataDownloader(spark)
@@ -143,8 +157,8 @@ from src.bronze.ingest_semi_structured import BronzeSemiStructuredIngestion
 
 # Structured ingestion (CSV/Parquet)
 # Reads 10 sources: synthetic CSVs + FEMA bulk CSVs for all 5 LOBs
-structured = BronzeStructuredIngestion(spark)
-structured.ingest_all()
+# structured = BronzeStructuredIngestion(spark)
+# structured.ingest_all()
 
 # Semi-structured ingestion (JSON/XML)
 # Reads 8 sources: synthetic JSONs + FEMA API JSONs for all 5 LOBs
@@ -170,7 +184,7 @@ semi.ingest_all()
 # MAGIC %sql
 # MAGIC -- List all tables currently in the Bronze schema
 # MAGIC -- Expected: ~18 tables (10 CSV + 8 JSON sources)
-# MAGIC SHOW TABLES IN insurance_catalog.bronze;
+# MAGIC SHOW TABLES IN insurance_catalog_noel.bronze;
 
 # COMMAND ----------
 
@@ -179,12 +193,13 @@ semi.ingest_all()
 # rather than using a bare except. This way:
 #   - Missing tables print a warning and we continue
 #   - Unexpected errors (cluster issues, permissions) are re-raised so we notice them
-bronze_tables = spark.sql("SHOW TABLES IN insurance_catalog.bronze").collect()
+bronze_tables = spark.sql("SHOW TABLES IN insurance_catalog_noel.bronze").collect()
+# print("\nBronze tables", bronze_tables)
 print(f"\nBronze tables created: {len(bronze_tables)}")
 
 for t in bronze_tables:
     try:
-        count = spark.table(f"insurance_catalog.bronze.{t.tableName}").count()
+        count = spark.table(f"insurance_catalog_noel.bronze.{t.tableName}").count()
         print(f"  {t.tableName}: {count:,} rows")
     except AnalysisException as ae:
         if "TABLE_OR_VIEW_NOT_FOUND" in str(ae):

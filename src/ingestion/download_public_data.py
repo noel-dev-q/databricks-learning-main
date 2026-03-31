@@ -31,6 +31,8 @@ Usage (Databricks notebook):
     downloader.download_all()
 """
 
+import numpy as np
+import pandas as pd
 import requests
 import yaml
 from pyspark.sql import SparkSession
@@ -61,6 +63,10 @@ class PublicDataDownloader:
         else:
             self.config = self._default_config()
         self.landing_zone = self.config["storage"]["raw_landing_zone"]
+        print(f"Downloading public data to {self.landing_zone}")
+    
+    def __repl__(self):
+        return f"landing zone: {self.landing_zone}"
 
     def _default_config(self):
         """Return hardcoded default config when no config file is provided.
@@ -79,7 +85,7 @@ class PublicDataDownloader:
           cas_product_liability     : CAS product liability = GL (CSV)
         """
         return {
-            "storage": {"raw_landing_zone": "/Volumes/insurance_catalog/bronze/raw_data"},
+            "storage": {"raw_landing_zone": "/Volumes/insurance_catalog_noel/bronze/raw_data"},
             "data_sources": {
                 # ---- FEMA NFIP API sources (JSON format) ----
                 "fema_nfip_claims": {
@@ -289,9 +295,22 @@ class PublicDataDownloader:
                 break
 
         if all_records:
-            # Convert the list of dicts to a Spark DataFrame and write as JSON
-            # spark.createDataFrame(list_of_dicts) infers the schema from the data
-            df = self.spark.createDataFrame(all_records)
+            # Convert to pandas first to handle mixed int/float types across
+            # API pages. Pandas auto-promotes mixed int/float columns to float,
+            # avoiding Spark's CANNOT_MERGE_TYPE error when schema inference
+            # encounters LongType in one record and DoubleType in another.
+            pdf = pd.DataFrame(all_records)
+
+            # FIX: Force all numeric columns to float64 and coerce object columns
+            # that contain mixed Python int/float values. Without this, pandas
+            # may leave columns as 'object' dtype when nulls are mixed with ints,
+            # and spark.createDataFrame() fails on schema inference.
+            for col in pdf.columns:
+                pdf[col] = pd.to_numeric(pdf[col], errors="ignore")
+            for col in pdf.select_dtypes(include=[np.number]).columns:
+                pdf[col] = pdf[col].astype("float64")
+
+            df = self.spark.createDataFrame(pdf)
             df.write.mode("overwrite").json(output_dir)
             print(f"  -> Total records downloaded: {len(all_records)}")
         else:
@@ -336,6 +355,6 @@ class PublicDataDownloader:
                 # Spark reads the CSV directly from the FEMA URL
                 df = self.spark.read.option("header", "true").csv(info["url"])
                 df.write.mode("overwrite").option("header", "true").csv(info["output"])
-                print(f"  -> Rows: {df.count()}")
+                print(f"  -> {name}: {df.count()} rows")
             except Exception as e:
-                print(f"  -> FAILED: {name} — {str(e)}")
+                print(f"  -> FAILED: {name} — {e}")

@@ -35,14 +35,14 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from src.common.utils import add_metadata_columns, write_delta_table
 
-CATALOG = "insurance_catalog"
+CATALOG = "insurance_catalog_noel"
 SCHEMA = "bronze"
 
 
 class BronzeSemiStructuredIngestion:
     """Ingest semi-structured (JSON/XML) files into Bronze Delta tables."""
 
-    def __init__(self, spark: SparkSession, raw_base_path: str = "/Volumes/insurance_catalog/bronze/raw_data"):
+    def __init__(self, spark: SparkSession, raw_base_path: str = "/Volumes/insurance_catalog_noel/bronze/raw_data"):
         self.spark = spark
         self.raw_base = raw_base_path
 
@@ -69,18 +69,18 @@ class BronzeSemiStructuredIngestion:
         # Each tuple: (relative path under raw_base, target Delta table name, format)
         ingestion_map = [
             # Property: both CSV and JSON versions exist (from different sources)
-            ("property/synthetic_policies_json", "bronze_property_policies_json", "json"),
-            ("property/synthetic_claims_json", "bronze_property_claims_json", "json"),
-            ("property/fema_nfip_claims", "bronze_property_fema_claims_json", "json"),   # FEMA API response
-            ("property/fema_nfip_policies", "bronze_property_fema_policies_json", "json"),
+            # ("property/synthetic_policies_json", "bronze_property_policies_json", "json"),
+            # ("property/synthetic_claims_json", "bronze_property_claims_json", "json"),
+            ("property/fema_nfip_claims", "bronze_property_fema_claims_json_noel", "json"),   # FEMA API response
+            ("property/fema_nfip_policies", "bronze_property_fema_policies_json_noel", "json"),
             # Workers' Comp claims come in as JSON (policies are CSV)
-            ("workers_comp/synthetic_claims_json", "bronze_workers_comp_claims_json", "json"),
-            # Auto policies in JSON form (in addition to CSV above)
-            ("auto/synthetic_policies_json", "bronze_auto_policies_json", "json"),
-            # GL claims only in JSON
-            ("general_liability/synthetic_claims_json", "bronze_general_liability_claims_json", "json"),
-            # Umbrella in JSON
-            ("umbrella/synthetic_policies_json", "bronze_umbrella_policies_json", "json"),
+            # ("workers_comp/synthetic_claims_json", "bronze_workers_comp_claims_json", "json"),
+            # # Auto policies in JSON form (in addition to CSV above)
+            # ("auto/synthetic_policies_json", "bronze_auto_policies_json", "json"),
+            # # GL claims only in JSON
+            # ("general_liability/synthetic_claims_json", "bronze_general_liability_claims_json", "json"),
+            # # Umbrella in JSON
+            # ("umbrella/synthetic_policies_json", "bronze_umbrella_policies_json", "json"),
         ]
 
         for source_suffix, table_name, fmt in ingestion_map:
