@@ -30,12 +30,21 @@
 
 # COMMAND ----------
 
+# MAGIC %fs ls
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE CATALOG IF NOT EXISTS insurance_catalog_noel MANAGED LOCATION 's3://databricks-storage-7474650621272587/unity-catalog/7474650621272587'
+
+# COMMAND ----------
+
 # TRAINEE NOTE — USE CATALOG sets the default catalog for the session.
 # After this, all SQL commands that reference a schema (e.g. bronze, silver)
 # will automatically use insurance_catalog.bronze, insurance_catalog.silver, etc.
 # Without this, you would need to write the full three-part name every time.
-spark.sql("USE CATALOG insurance_catalog")
-print("Using catalog: insurance_catalog")
+spark.sql("USE CATALOG insurance_catalog_noel")
+print("Using catalog: insurance_catalog_noel")
 
 # COMMAND ----------
 
@@ -44,7 +53,7 @@ print("Using catalog: insurance_catalog")
 # MAGIC -- COMMENT is optional metadata stored in the catalog — useful for
 # MAGIC -- data discovery tools (Unity Catalog Explorer, data lineage tools).
 # MAGIC -- IF NOT EXISTS: safe to re-run — won't throw an error if already created.
-# MAGIC CREATE SCHEMA IF NOT EXISTS insurance_catalog.bronze
+# MAGIC CREATE SCHEMA IF NOT EXISTS insurance_catalog_noel.bronze
 # MAGIC COMMENT 'Raw landing zone - no transformations applied';
 
 # COMMAND ----------
@@ -53,7 +62,7 @@ print("Using catalog: insurance_catalog")
 # MAGIC -- Create the Silver schema.
 # MAGIC -- Silver holds data that has been cleansed, typed, and quality-checked.
 # MAGIC -- DQ flags (_is_valid, _dq_issues) are present on every Silver table.
-# MAGIC CREATE SCHEMA IF NOT EXISTS insurance_catalog.silver
+# MAGIC CREATE SCHEMA IF NOT EXISTS insurance_catalog_noel.silver
 # MAGIC COMMENT 'Cleansed, typed, deduplicated data with DQ flags';
 
 # COMMAND ----------
@@ -62,7 +71,7 @@ print("Using catalog: insurance_catalog")
 # MAGIC -- Create the Gold schema.
 # MAGIC -- Gold holds the star schema (dim + fact tables) and the data mart.
 # MAGIC -- This is what BI tools and dashboards connect to.
-# MAGIC CREATE SCHEMA IF NOT EXISTS insurance_catalog.gold
+# MAGIC CREATE SCHEMA IF NOT EXISTS insurance_catalog_noel.gold
 # MAGIC COMMENT 'Normalized star schema dimensions, facts, and data mart';
 
 # COMMAND ----------
@@ -70,13 +79,13 @@ print("Using catalog: insurance_catalog")
 # MAGIC %sql
 # MAGIC -- Databricks Serverless does not allow arbitrary writes to /mnt or DBFS paths.
 # MAGIC -- We create Unity Catalog Volumes instead and store raw files/checkpoints there.
-# MAGIC CREATE VOLUME IF NOT EXISTS insurance_catalog.bronze.raw_data
+# MAGIC CREATE VOLUME IF NOT EXISTS insurance_catalog_noel.bronze.raw_data
 # MAGIC COMMENT 'Raw landing-zone files for synthetic and public source data';
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC CREATE VOLUME IF NOT EXISTS insurance_catalog.bronze.checkpoints
+# MAGIC CREATE VOLUME IF NOT EXISTS insurance_catalog_noel.bronze.checkpoints
 # MAGIC COMMENT 'Checkpoint files for Bronze, Silver, and Gold processing';
 
 # COMMAND ----------
@@ -84,7 +93,7 @@ print("Using catalog: insurance_catalog")
 # MAGIC %sql
 # MAGIC -- Verify all three schemas were created successfully.
 # MAGIC -- Expected output: bronze, silver, gold (plus any pre-existing schemas like 'default')
-# MAGIC SHOW SCHEMAS IN insurance_catalog;
+# MAGIC SHOW SCHEMAS IN insurance_catalog_noel;
 
 # COMMAND ----------
 
