@@ -157,8 +157,8 @@ from src.bronze.ingest_semi_structured import BronzeSemiStructuredIngestion
 
 # Structured ingestion (CSV/Parquet)
 # Reads 10 sources: synthetic CSVs + FEMA bulk CSVs for all 5 LOBs
-# structured = BronzeStructuredIngestion(spark)
-# structured.ingest_all()
+structured = BronzeStructuredIngestion(spark)
+structured.ingest_all()
 
 # Semi-structured ingestion (JSON/XML)
 # Reads 8 sources: synthetic JSONs + FEMA API JSONs for all 5 LOBs

@@ -36,6 +36,15 @@ import pandas as pd
 import requests
 import yaml
 from pyspark.sql import SparkSession
+import requests
+
+url = "https://www.casact.org/sites/default/files/2021-04/wkcomp_pos.csv"
+
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    "Referer": "https://www.casact.org/",
+    "Accept": "text/csv,application/octet-stream,*/*"
+}
 
 
 class PublicDataDownloader:
