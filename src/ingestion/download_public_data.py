@@ -292,7 +292,8 @@ class PublicDataDownloader:
             # Convert the list of dicts to a Spark DataFrame and write as JSON
             # spark.createDataFrame(list_of_dicts) infers the schema from the data
             df = self.spark.createDataFrame(all_records)
-            df.write.mode("overwrite").json(output_dir)
+            print(df.columns)
+            # df.write.mode("overwrite").json(output_dir)
             print(f"  -> Total records downloaded: {len(all_records)}")
         else:
             print(f"  -> No records downloaded for {source_name}")
