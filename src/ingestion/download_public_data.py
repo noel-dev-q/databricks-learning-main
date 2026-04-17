@@ -1,5 +1,4 @@
-"""
-Download public insurance datasets from FEMA, CAS, and other sources.
+"""Download public insurance datasets from FEMA, CAS, and other sources.
 Stores raw files in the landing zone for Bronze layer ingestion.
 
 TRAINEE GUIDE — Why download public data?
@@ -31,9 +30,20 @@ Usage (Databricks notebook):
     downloader.download_all()
 """
 
+import io
 import requests
 import yaml
 from pyspark.sql import SparkSession
+import pandas as pd
+
+# Browser-like headers to avoid 403 blocks from sites like casact.org
+_HTTP_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/125.0.0.0 Safari/537.36"
+    )
+}
 
 
 class PublicDataDownloader:
@@ -183,20 +193,16 @@ class PublicDataDownloader:
           Databricks clusters that have outbound internet access. This is fast
           because Spark downloads in parallel across workers.
 
-        Strategy 2 (Fallback): requests.get() + local write
-          If Spark can't reach the URL (e.g. firewall, corporate proxy), we fall
-          back to the requests library. This downloads the file to the driver node's
-          local /tmp/ directory first, then reads it from there with Spark.
-          Note: /tmp/ is temporary and not shared across workers, which is why we
-          re-read it with Spark and write to the shared cloud storage path.
+        Strategy 2 (Fallback): requests → pandas → Spark DataFrame
+          If Spark can't reach the URL (e.g. 403 block, firewall, serverless
+          restrictions), we download the CSV content via requests with
+          browser-like headers, parse it in-memory with pandas, then convert
+          to a Spark DataFrame and write to the landing zone.
+          This avoids any local filesystem access, which is important on
+          serverless compute where Spark cannot read from /tmp/.
 
         The try/except around Strategy 1 automatically falls back to Strategy 2
         without any manual intervention.
-
-        stream=True in requests.get():
-          Downloads the response body in chunks instead of loading the entire
-          file into memory at once. Crucial for large files (GB-scale CSVs).
-          chunk_size=8192 = 8KB per chunk (a good balance for network efficiency).
         """
         # Strategy 1: Spark direct URL read (works on Databricks with internet access)
         try:
@@ -204,18 +210,18 @@ class PublicDataDownloader:
             df.write.mode("overwrite").option("header", "true").csv(output_dir)
             print(f"  -> Rows: {df.count()}")
         except Exception:
-            # Strategy 2: Download via requests library to local /tmp/, then load with Spark
-            response = requests.get(url, stream=True, timeout=120)
+            # Strategy 2: Download via requests into memory, parse with pandas,
+            # convert to Spark DataFrame. This bypasses local filesystem
+            # restrictions on serverless compute.
+            # Include browser-like headers to avoid 403 Forbidden from sites
+            # that block automated/bot-like requests (e.g. casact.org)
+            response = requests.get(url, headers=_HTTP_HEADERS, timeout=120)
             response.raise_for_status()  # Raises HTTPError for 4xx/5xx status codes
-            local_path = f"/tmp/{source_name}.csv"
-            with open(local_path, "wb") as f:
-                # iter_content streams the response in 8KB chunks to avoid OOM
-                for chunk in response.iter_content(chunk_size=8192):
-                    f.write(chunk)
-            # Read from local file and write to cloud storage
-            df = self.spark.read.option("header", "true").csv(local_path)
+            # Parse CSV content in-memory using pandas (no temp file needed)
+            pdf = pd.read_csv(io.StringIO(response.text))
+            df = self.spark.createDataFrame(pdf)
             df.write.mode("overwrite").option("header", "true").csv(output_dir)
-            print(f"  -> Rows: {df.count()}")
+            print(f"  -> Rows: {len(pdf)}")
 
     def _download_fema_api(self, base_url: str, output_dir: str, source_name: str, batch_size: int = 10000):
         """
@@ -291,9 +297,9 @@ class PublicDataDownloader:
         if all_records:
             # Convert the list of dicts to a Spark DataFrame and write as JSON
             # spark.createDataFrame(list_of_dicts) infers the schema from the data
-            df = self.spark.createDataFrame(all_records)
-            print(df.columns)
-            # df.write.mode("overwrite").json(output_dir)
+            pdf = pd.DataFrame(all_records)
+            df = self.spark.createDataFrame(pdf)
+            df.write.mode("overwrite").json(output_dir)
             print(f"  -> Total records downloaded: {len(all_records)}")
         else:
             print(f"  -> No records downloaded for {source_name}")

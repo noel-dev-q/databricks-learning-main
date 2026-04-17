@@ -38,7 +38,11 @@
 #   faker      : Python library for generating realistic fake data (local mode)
 #   pyyaml     : Reads our pipeline_config.yaml and data_quality_rules.yaml
 #   requests   : HTTP library for downloading FEMA API data
-# MAGIC %pip install dbldatagen faker pyyaml requests
+%pip install dbldatagen faker pyyaml requests
+
+# COMMAND ----------
+
+# MAGIC %restart_python
 
 # COMMAND ----------
 
@@ -76,6 +80,15 @@ if repo_root not in sys.path:
 # MAGIC - `databricks` : Uses dbldatagen (up to 150M rows per table, 100-200GB, production scale)
 # MAGIC
 # MAGIC **Use the dropdown widget (top of notebook) to choose the mode.**
+
+# COMMAND ----------
+
+# Clear cached modules so Python re-reads the updated download_public_data.py
+import sys
+for mod_name in list(sys.modules.keys()):
+    if mod_name.startswith("src"):
+        del sys.modules[mod_name]
+print("Cleared cached src modules")
 
 # COMMAND ----------
 
@@ -148,8 +161,8 @@ structured.ingest_all()
 
 # Semi-structured ingestion (JSON/XML)
 # Reads 8 sources: synthetic JSONs + FEMA API JSONs for all 5 LOBs
-semi = BronzeSemiStructuredIngestion(spark)
-semi.ingest_all()
+# semi = BronzeSemiStructuredIngestion(spark)
+# semi.ingest_all()
 
 # COMMAND ----------
 
@@ -170,7 +183,7 @@ semi.ingest_all()
 # MAGIC %sql
 # MAGIC -- List all tables currently in the Bronze schema
 # MAGIC -- Expected: ~18 tables (10 CSV + 8 JSON sources)
-# MAGIC SHOW TABLES IN insurance_catalog.bronze;
+# MAGIC SHOW TABLES IN insurance_catalog_noel.bronze;
 
 # COMMAND ----------
 

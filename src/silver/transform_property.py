@@ -35,7 +35,7 @@ from pyspark.sql.types import DoubleType, IntegerType, DecimalType, BooleanType
 from src.common.utils import standardize_column_names, deduplicate, write_delta_table
 from src.common.data_quality import DataQualityChecker
 
-CATALOG = "insurance_catalog"
+CATALOG = "insurance_catalog_noel"
 BRONZE = "bronze"
 SILVER = "silver"
 

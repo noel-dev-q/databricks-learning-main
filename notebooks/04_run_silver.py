@@ -30,6 +30,15 @@
 
 # COMMAND ----------
 
+# Clear cached modules so Python re-reads the updated download_public_data.py
+import sys
+for mod_name in list(sys.modules.keys()):
+    if mod_name.startswith("src"):
+        del sys.modules[mod_name]
+print("Cleared cached src modules")
+
+# COMMAND ----------
+
 # TRAINEE NOTE — sys.path ensures Python can find the src/ modules.
 # This must be done before any `from src.xxx import ...` statements.
 import os
@@ -190,7 +199,7 @@ UmbrellaTransformer(spark).transform_all()
 
 # MAGIC %sql
 # MAGIC -- List all Silver tables — confirm expected 10 tables created
-# MAGIC SHOW TABLES IN insurance_catalog.silver;
+# MAGIC SHOW TABLES IN insurance_catalog_noel.silver;
 
 # COMMAND ----------
 
@@ -198,12 +207,12 @@ UmbrellaTransformer(spark).transform_all()
 # TRAINEE NOTE: We dynamically loop over all Silver tables rather than
 # hardcoding each table name. This means if new LOBs are added in the future,
 # the verification loop automatically picks them up without code changes.
-silver_tables = spark.sql("SHOW TABLES IN insurance_catalog.silver").collect()
+silver_tables = list(filter(lambda t: t.isTemporary == False, spark.sql("SHOW TABLES IN insurance_catalog_noel.silver").collect()))
 print(f"\nSilver tables: {len(silver_tables)}")
 for t in silver_tables:
-    count = spark.table(f"insurance_catalog.silver.{t.tableName}").count()
+    count = spark.table(f"insurance_catalog_noel.silver.{t.tableName}").count()
     # Count valid rows: filter where _is_valid = True
-    valid = spark.table(f"insurance_catalog.silver.{t.tableName}").filter("_is_valid = true").count()
+    valid = spark.table(f"insurance_catalog_noel.silver.{t.tableName}").filter("_is_valid = true").count()
     validity_pct = round(valid / count * 100, 1) if count > 0 else 0
     print(f"  {t.tableName}: {count:,} rows ({valid:,} valid = {validity_pct}%)")
 

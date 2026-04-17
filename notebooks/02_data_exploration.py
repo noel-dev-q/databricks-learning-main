@@ -41,17 +41,17 @@
 # MAGIC -- TRAINEE NOTE: Each SELECT reads a different table — this query runs
 # MAGIC -- 6 table scans. For a large number of tables, a dynamic query using
 # MAGIC -- INFORMATION_SCHEMA or a Python loop would be more maintainable.
-# MAGIC SELECT 'bronze_property_policies_csv' AS table_name, COUNT(*) AS row_count FROM insurance_catalog.bronze.bronze_property_policies_csv
+# MAGIC SELECT 'bronze_property_policies_csv' AS table_name, COUNT(*) AS row_count FROM insurance_catalog_noel.bronze.bronze_property_policies_csv
 # MAGIC UNION ALL
-# MAGIC SELECT 'bronze_property_claims_csv', COUNT(*) FROM insurance_catalog.bronze.bronze_property_claims_csv
+# MAGIC SELECT 'bronze_property_claims_csv', COUNT(*) FROM insurance_catalog_noel.bronze.bronze_property_claims_csv
 # MAGIC UNION ALL
-# MAGIC SELECT 'bronze_workers_comp_policies_csv', COUNT(*) FROM insurance_catalog.bronze.bronze_workers_comp_policies_csv
+# MAGIC SELECT 'bronze_workers_comp_policies_csv', COUNT(*) FROM insurance_catalog_noel.bronze.bronze_workers_comp_policies_csv
 # MAGIC UNION ALL
-# MAGIC SELECT 'bronze_auto_policies_csv', COUNT(*) FROM insurance_catalog.bronze.bronze_auto_policies_csv
+# MAGIC SELECT 'bronze_auto_policies_csv', COUNT(*) FROM insurance_catalog_noel.bronze.bronze_auto_policies_csv
 # MAGIC UNION ALL
-# MAGIC SELECT 'bronze_general_liability_policies_csv', COUNT(*) FROM insurance_catalog.bronze.bronze_general_liability_policies_csv
+# MAGIC SELECT 'bronze_general_liability_policies_csv', COUNT(*) FROM insurance_catalog_noel.bronze.bronze_general_liability_policies_csv
 # MAGIC UNION ALL
-# MAGIC SELECT 'bronze_umbrella_policies_csv', COUNT(*) FROM insurance_catalog.bronze.bronze_umbrella_policies_csv
+# MAGIC SELECT 'bronze_umbrella_policies_csv', COUNT(*) FROM insurance_catalog_noel.bronze.bronze_umbrella_policies_csv
 # MAGIC ORDER BY table_name;
 
 # COMMAND ----------
@@ -89,17 +89,17 @@
 # MAGIC   COUNT(*) AS total,
 # MAGIC   SUM(CASE WHEN _is_valid THEN 1 ELSE 0 END) AS valid,
 # MAGIC   ROUND(SUM(CASE WHEN _is_valid THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS validity_pct
-# MAGIC FROM insurance_catalog.silver.silver_property_policies
+# MAGIC FROM insurance_catalog_noel.silver.silver_property_policies
 # MAGIC UNION ALL
 # MAGIC SELECT 'silver_auto_policies', COUNT(*),
 # MAGIC   SUM(CASE WHEN _is_valid THEN 1 ELSE 0 END),
 # MAGIC   ROUND(SUM(CASE WHEN _is_valid THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2)
-# MAGIC FROM insurance_catalog.silver.silver_auto_policies
+# MAGIC FROM insurance_catalog_noel.silver.silver_auto_policies
 # MAGIC UNION ALL
 # MAGIC SELECT 'silver_workers_comp_policies', COUNT(*),
 # MAGIC   SUM(CASE WHEN _is_valid THEN 1 ELSE 0 END),
 # MAGIC   ROUND(SUM(CASE WHEN _is_valid THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2)
-# MAGIC FROM insurance_catalog.silver.silver_workers_comp_policies
+# MAGIC FROM insurance_catalog_noel.silver.silver_workers_comp_policies
 # MAGIC ORDER BY table_name;
 
 # COMMAND ----------

@@ -48,7 +48,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import DecimalType
 from src.common.utils import write_delta_table
 
-CATALOG = "insurance_catalog"
+CATALOG = "insurance_catalog_noel"
 GOLD = "gold"
 SILVER = "silver"
 TABLE = "mart_policy_360"

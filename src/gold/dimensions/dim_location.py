@@ -8,7 +8,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from src.common.utils import generate_surrogate_key, deduplicate, write_delta_table, US_STATES
 
-CATALOG = "insurance_catalog"
+CATALOG = "insurance_catalog_noel"
 SILVER = "silver"
 GOLD = "gold"
 TABLE = "dim_location"
